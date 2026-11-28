@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.shark/
+_sharkrc/
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env
+

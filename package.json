@@ -1,0 +1,102 @@
+{
+  "name": "shark-sdk",
+  "version": "0.1.0",
+  "description": "Shark AI SDK/ADK: Headless Multi-Agent Development & Orchestration Framework",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/miguelarcjr/shark-sdk.git"
+  },
+  "homepage": "https://github.com/miguelarcjr/shark-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/miguelarcjr/shark-sdk/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./tools": {
+      "types": "./dist/tools/index.d.ts",
+      "import": "./dist/tools/index.js"
+    },
+    "./memory": {
+      "types": "./dist/memory/index.d.ts",
+      "import": "./dist/memory/index.js"
+    },
+    "./cron": {
+      "types": "./dist/cron/index.d.ts",
+      "import": "./dist/cron/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/index.d.ts",
+      "import": "./dist/mcp/index.js"
+    },
+    "./adapters": {
+      "types": "./dist/adapters/index.d.ts",
+      "import": "./dist/adapters/index.js"
+    },
+    "./worker": {
+      "types": "./dist/worker/subagent-worker.d.ts",
+      "import": "./dist/worker/subagent-worker.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "ai",
+    "sdk",
+    "adk",
+    "agents",
+    "multi-agent",
+    "mcp",
+    "llm",
+    "stackspot",
+    "openai",
+    "sqlite-fts5",
+    "orchestration"
+  ],
+  "author": {
+    "name": "Miguel Arcangelo",
+    "email": "miguelarcjunior@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@ast-grep/napi": "^0.44.1",
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "diff": "^8.0.2",
+    "dotenv": "^16.3.1",
+    "execa": "^8.0.1",
+    "fast-glob": "^3.3.3",
+    "gpt-tokenizer": "^2.8.1",
+    "ignore": "^7.0.6",
+    "jsonrepair": "^3.14.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/diff": "^7.0.2",
+    "@types/node": "^22.0.0",
+    "tsup": "^8.0.1",
+    "typescript": "^5.3.2",
+    "vitest": "^1.0.0"
+  }
+}
+
