@@ -1,6 +1,6 @@
 {
   "name": "shark-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shark AI SDK/ADK: Headless Multi-Agent Development & Orchestration Framework",
   "repository": {
     "type": "git",
@@ -89,7 +89,7 @@
     "gpt-tokenizer": "^2.8.1",
     "ignore": "^7.0.6",
     "jsonrepair": "^3.14.1",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/diff": "^7.0.2",

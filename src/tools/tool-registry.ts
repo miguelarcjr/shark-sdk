@@ -28,28 +28,40 @@ export function defineTool<TSchema extends z.ZodTypeAny>(
  * Converts a Zod schema into an OpenAI Strict Mode compatible JSON Schema object
  * (`additionalProperties: false`, all properties in `required`, optional fields typed as `[type, "null"]`).
  */
+function getZodDef(s: unknown): Record<string, any> | undefined {
+  if (!s || typeof s !== 'object') return undefined;
+  return (s as any)._zod?.def ?? (s as any)._def;
+}
+
 export function zodToStrictJsonSchema(schema: z.ZodTypeAny): Record<string, any> {
   const unwrap = (
     s: z.ZodTypeAny
   ): { inner: z.ZodTypeAny; optional: boolean; description?: string } => {
     let curr: any = s;
     let optional = false;
-    let description: string | undefined = curr?._def?.description;
+    let description: string | undefined = curr?.description ?? getZodDef(curr)?.description;
 
-    while (curr?._def) {
-      if (curr._def.description && !description) {
-        description = curr._def.description;
+    while (curr) {
+      const def = getZodDef(curr);
+      if (!def) break;
+      const ownDesc = curr?.description ?? def.description;
+      if (ownDesc && !description) {
+        description = ownDesc;
       }
-      const typeName = curr._def.typeName;
+      const kind = def.typeName ?? def.type;
       if (
-        typeName === 'ZodOptional' ||
-        typeName === 'ZodNullable' ||
-        typeName === 'ZodDefault'
+        kind === 'ZodOptional' ||
+        kind === 'ZodNullable' ||
+        kind === 'ZodDefault' ||
+        kind === 'optional' ||
+        kind === 'nullable' ||
+        kind === 'default' ||
+        kind === 'prefault'
       ) {
         optional = true;
-        curr = curr._def.innerType;
-      } else if (typeName === 'ZodEffects') {
-        curr = curr._def.schema;
+        curr = def.innerType;
+      } else if (kind === 'ZodEffects' || kind === 'pipe' || kind === 'transform') {
+        curr = def.in ?? def.schema ?? def.innerType;
       } else {
         break;
       }
@@ -60,30 +72,37 @@ export function zodToStrictJsonSchema(schema: z.ZodTypeAny): Record<string, any>
   const convertNode = (s: z.ZodTypeAny, forceNullable = false): Record<string, any> => {
     const { inner, optional, description } = unwrap(s);
     const isNullAllowed = forceNullable || optional;
-    const typeName = (inner as any)?._def?.typeName;
+    const def = getZodDef(inner);
+    const kind = def?.typeName ?? def?.type;
     let base: Record<string, any> = { type: 'string' };
 
-    if (typeName === 'ZodString') {
+    if (kind === 'ZodString' || kind === 'string') {
       base = { type: isNullAllowed ? ['string', 'null'] : 'string' };
-    } else if (typeName === 'ZodNumber') {
+    } else if (kind === 'ZodNumber' || kind === 'number' || kind === 'int') {
       base = { type: isNullAllowed ? ['number', 'null'] : 'number' };
-    } else if (typeName === 'ZodBoolean') {
+    } else if (kind === 'ZodBoolean' || kind === 'boolean') {
       base = { type: isNullAllowed ? ['boolean', 'null'] : 'boolean' };
-    } else if (typeName === 'ZodEnum') {
-      const values = [...((inner as any)._def.values || [])];
+    } else if (kind === 'ZodEnum' || kind === 'enum') {
+      const rawValues = def?.values
+        ? Array.from(def.values)
+        : def?.entries
+          ? Object.values(def.entries)
+          : [];
+      const values = [...rawValues];
       if (isNullAllowed && !values.includes(null)) values.push(null);
       base = {
         type: isNullAllowed ? ['string', 'null'] : 'string',
         enum: values
       };
-    } else if (typeName === 'ZodArray') {
-      const itemSchema = convertNode((inner as any)._def.type, false);
+    } else if (kind === 'ZodArray' || kind === 'array') {
+      const elem = def?.element ?? def?.type;
+      const itemSchema = elem ? convertNode(elem, false) : { type: 'string' };
       base = {
         type: isNullAllowed ? ['array', 'null'] : 'array',
         items: itemSchema
       };
-    } else if (typeName === 'ZodObject') {
-      const shape = (inner as any)._def.shape?.() || {};
+    } else if (kind === 'ZodObject' || kind === 'object') {
+      const shape = typeof def?.shape === 'function' ? def.shape() : def?.shape || {};
       const properties: Record<string, any> = {};
       const required: string[] = [];
 
@@ -98,6 +117,17 @@ export function zodToStrictJsonSchema(schema: z.ZodTypeAny): Record<string, any>
         properties,
         required
       };
+    } else if (kind === 'ZodUnion' || kind === 'union') {
+      const options: any[] = def?.options || [];
+      const firstObj = options.find((opt) => {
+        const k = getZodDef(opt)?.typeName ?? getZodDef(opt)?.type;
+        return k === 'ZodObject' || k === 'object';
+      });
+      if (firstObj) {
+        base = convertNode(firstObj, isNullAllowed);
+      } else {
+        base = { type: isNullAllowed ? ['string', 'null'] : 'string' };
+      }
     } else {
       base = { type: isNullAllowed ? ['string', 'null'] : 'string' };
     }
@@ -465,7 +495,7 @@ Responda APENAS com um objeto JSON válido seguindo o envelope:
     if (!parsed.success) {
       return {
         success: false,
-        output: `[Action ${name} Validation Failed]: ${parsed.error.issues.map((i: z.ZodIssue) => `${i.path.join('.')}: ${i.message}`).join('; ')}`
+        output: `[Action ${name} Validation Failed]: ${parsed.error.issues.map((i: { path: PropertyKey[]; message: string }) => `${i.path.map(String).join('.')}: ${i.message}`).join('; ')}`
       };
     }
 

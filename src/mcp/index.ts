@@ -49,7 +49,7 @@ export function createMcpBridgeTools(bridge: BridgeToolsManager): ToolDefinition
     description: 'Executa uma ferramenta MCP com seus respectivos argumentos',
     schema: z.object({
       name: z.string().min(1),
-      arguments: z.union([z.record(z.any()), z.string()]).optional()
+      arguments: z.union([z.record(z.string(), z.any()), z.string()]).optional()
     }),
     execute: async ({ name, arguments: rawArgs }) => {
       const parsedArgs =

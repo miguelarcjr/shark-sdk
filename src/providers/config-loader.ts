@@ -39,7 +39,7 @@ export const SharkConfigSchema = z
         timeoutMinutes: z.number().optional(),
         timeoutMs: z.number().optional(),
         idleTimeoutMs: z.number().optional(),
-        extraBody: z.record(z.any()).optional()
+        extraBody: z.record(z.string(), z.any()).optional()
       })
       .optional(),
     memory: z
@@ -47,7 +47,7 @@ export const SharkConfigSchema = z
         compactionTokenLimit: z.number().optional()
       })
       .optional(),
-    mcpServers: z.record(z.any()).optional(),
+    mcpServers: z.record(z.string(), z.any()).optional(),
     cron: z
       .object({
         deliver_format: z.enum(['natural', 'report']).optional()
